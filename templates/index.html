@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TikTok Downloader</title>
+    <style>
+  :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--muted:#94a3b8;--white:#eef2ff}
+  html,body{height:100%;}
+  body { font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background:linear-gradient(180deg,#071022 0%, #0b1220 100%); color:var(--white); padding:24px; margin:0; display:flex; align-items:center; justify-content:center; min-height:100vh }
+  .container{width:100%; max-width:720px; margin:0 auto; display:flex; flex-direction:column; align-items:center}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.04); box-shadow:0 8px 30px rgba(2,6,23,0.6); padding:24px; border-radius:12px; width:100%;}
+  h1{margin:0 0 8px 0; font-size:1.25rem; letter-spacing:0.4px; text-align:center}
+  .subtitle{color:var(--muted); font-size:0.85rem; margin-bottom:12px; text-align:center}
+  label{display:block; font-size:0.9rem; margin-bottom:6px; color:var(--white); text-align:center}
+  input[type=text]{width:100%; padding:10px 40px 10px 12px; font-size:0.95rem; border-radius:8px; border:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.02); color:var(--white); outline:none; box-sizing: border-box;}
+      input[type=text]:focus{box-shadow:0 4px 18px rgba(6,182,212,0.08); border-color:var(--accent)}
+  .actions{display:flex; justify-content:center; gap:8px; margin-top:12px}
+  .btn{background:var(--accent); color:#042028; border:none; padding:12px 22px; border-radius:10px; font-weight:700; cursor:pointer; font-size:1rem; min-width:140px; transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease}
+  .btn:active{transform:translateY(1px)}
+  .btn[disabled]{opacity:0.7; cursor:wait}
+  .spinner{display:inline-block; width:16px; height:16px; border-radius:50%; border:2px solid rgba(255,255,255,0.35); border-top-color:var(--accent); animation:spin .9s linear infinite; vertical-align:middle; margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+      .flash{color:#ffb4a2; margin-bottom:10px}
+  .howto-link{font-size:0.8rem; color:var(--muted); text-decoration:none; background:transparent; padding:0; border-radius:0; border:none}
+  /* center the input visually without making it full-width on large screens */
+  .center-input{margin:0 auto; max-width:640px;}
+      footer{margin-top:auto; text-align:center; color:var(--muted); font-size:0.9rem; padding:10px 0}
+      @media (max-width:480px){
+        .card{padding:18px}
+        h1{font-size:1.15rem}
+        input[type=text]{padding:10px 40px 10px 12px;}
+        .btn{padding:10px 12px}
+      }
+      /* Modal styles */
+      .modal { display: none; position: fixed; z-index: 9999; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background: rgba(0,0,0,0.55); }
+      .modal[aria-hidden="false"] { display: block; }
+      .modal-content { background: #081122; margin: 8% auto; padding: 18px; border-radius: 10px; width: 92%; max-width: 520px; position: relative; border:1px solid rgba(255,255,255,0.03)}
+      .modal-close { position: absolute; right: 8px; top: 8px; border: none; background: transparent; font-size: 1.4rem; cursor: pointer; color:var(--muted) }
+    .input-wrap {
+        position: relative;
+    }
+    .clear-btn {
+        position: absolute;
+        right: 10px; /* Added some distance from the end */
+        top: 50%;
+        transform: translateY(-50%); /* Center vertically */
+        height: 30px; /* Explicit height */
+        width: 30px; /* Explicit width */
+        background: transparent;
+        border: none;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 1.5rem;
+        font-weight: bold;
+        z-index: 2;
+        opacity: 0.7;
+        transition: all 0.2s; /* Transition all properties */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+    }
+    .clear-btn:hover {
+        color: var(--white);
+        background: rgba(255, 255, 255, 0.1); /* Added hover background */
+        opacity: 1;
+    }
+    </style>
+  </head>
+  <body>
+  <div class="container">
+    <div class="card" role="main">
+    <h1>
+      <span class="title-row">
+        <span class="logo" aria-hidden="true">
+          <!-- simple musical-note SVG (decorative) -->
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="g1" x1="0" x2="1">
+                <stop offset="0%" stop-color="#06b6d4"/>
+                <stop offset="100%" stop-color="#d946ef"/>
+              </linearGradient>
+            </defs>
+            <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z" fill="url(#g1)" />
+          </svg>
+        </span>
+        <span class="title-text">TikTok Video downloader</span>
+      </span>
+    </h1>
+  <div class="subtitle">Paste a public TikTok URL below and click Download. This tool preserves watermark and does not remove attribution.</div>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash">{{ messages[0] }}</div>
+        {% endif %}
+      {% endwith %}
+
+      <form action="/download" method="post">
+        <div>
+          <label for="url">TikTok Video URL</label>
+          <div class="input-wrap center-input">
+            <input id="url" name="url" type="text" placeholder="https://www.tiktok.com/@user/video/123..." required autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+            <button id="clear-input" type="button" class="clear-btn" aria-label="Clear input" title="Clear" style="display: none;">×</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" type="submit">Download</button>
+        </div>
+      </form>
+
+      <div style="text-align:left; margin-top:14px;">
+        <a href="#" id="howto-link" class="howto-link">HOW TO USE</a>
+      </div>
+    </div>
+
+    <footer>
+      © NIRU. ALL Rights reserved
+    </footer>
+  </div>
+
+  <!-- hidden by default; opened by clicking HOW TO USE -->
+  <div id="howto-modal" class="modal" aria-hidden="true">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+      <button id="howto-close" class="modal-close" aria-label="Close">×</button>
+      <div style="display:flex; gap:12px; align-items:center; margin-bottom:8px">
+        <div style="width:44px; height:44px; background:linear-gradient(90deg,var(--accent),#3dd5c7); border-radius:10px; display:flex; align-items:center; justify-content:center; color:#042028; font-weight:700">i</div>
+        <div>
+          <h3 id="howto-title" style="margin:0 0 6px 0">How to use</h3>
+          <div style="color:var(--muted); font-size:0.95rem">Quick steps and legal notice</div>
+        </div>
+      </div>
+
+      <ol style="padding-left:18px; color:var(--white); line-height:1.5; margin-top:8px">
+        <li>Copy a public TikTok video URL from your browser.</li>
+        <li>Paste it into the field and click <strong>Download</strong>.</li>
+        <li>The file will download with the original watermark preserved.</li>
+      </ol>
+
+      <div style="margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.03);">
+        <strong style="display:block; margin-bottom:6px">Legal & usage notice</strong>
+        <p style="margin:0; color:var(--muted)">Only download videos you own or have explicit permission to use. This service preserves watermarks and does not remove attribution.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Prevent browser suggestions on focus (best-effort)
+    const urlInput = document.getElementById('url');
+    if (urlInput) {
+      urlInput.addEventListener('focus', (e) => {
+        try {
+          e.target.setAttribute('autocomplete', 'off');
+          e.target.setAttribute('spellcheck', 'false');
+        } catch (err) {}
+      });
+    }
+
+    // Modal toggle for HOW TO USE
+    const howtoLink = document.getElementById('howto-link');
+    const howtoModal = document.getElementById('howto-modal');
+    const howtoClose = document.getElementById('howto-close');
+    function openHowTo(ev) { ev && ev.preventDefault(); howtoModal.setAttribute('aria-hidden', 'false'); }
+    function closeHowTo(ev) { ev && ev.preventDefault(); howtoModal.setAttribute('aria-hidden', 'true'); }
+    if (howtoLink) howtoLink.addEventListener('click', openHowTo);
+    if (howtoClose) howtoClose.addEventListener('click', closeHowTo);
+    if (howtoModal) howtoModal.addEventListener('click', (e) => { if (e.target === howtoModal) closeHowTo(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHowTo(); });
+
+    // Smooth fetch-based downloader so user can click Download multiple times without page reload
+    const form = document.querySelector('form[action="/download"]');
+    const downloadBtn = document.querySelector('.btn');
+    const urlField = document.getElementById('url');
+
+    function showToast(msg, isError = false){
+      let t = document.getElementById('toast');
+      if(!t){
+        t = document.createElement('div');
+        t.id = 'toast';
+        t.style.position = 'fixed';
+        t.style.left = '50%';
+        t.style.transform = 'translateX(-50%)';
+        t.style.bottom = '24px';
+        t.style.background = 'rgba(10,20,30,0.9)';
+        t.style.color = '#fff';
+        t.style.padding = '10px 14px';
+        t.style.borderRadius = '8px';
+        t.style.boxShadow = '0 6px 20px rgba(2,6,23,0.6)';
+        t.style.zIndex = 10000;
+        document.body.appendChild(t);
+      }
+      t.textContent = msg;
+      t.style.opacity = '1';
+      setTimeout(()=>{ if(t) t.style.opacity='0'; }, 3500);
+    }
+
+    async function downloadBlob(formData){
+      const resp = await fetch('/download', { method: 'POST', body: formData });
+      if(!resp.ok) throw new Error('Server error: ' + resp.statusText);
+      const cd = resp.headers.get('content-disposition') || '';
+      let filename = '';
+      const m = /filename\*=UTF-8''([^;\n]+)/i.exec(cd) || /filename="?([^";]+)"?/i.exec(cd);
+      if(m) filename = decodeURIComponent(m[1].replace(/\+/g,'%20'));
+      const blob = await resp.blob();
+      return { blob, filename };
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = urlField.value && urlField.value.trim();
+      if(!url){ showToast('Please enter a TikTok URL'); return; }
+
+      // prepare
+      downloadBtn.disabled = true;
+      const oldHtml = downloadBtn.innerHTML;
+      downloadBtn.innerHTML = '<span class="spinner"></span>Downloading...';
+
+      try{
+        const fd = new FormData();
+        fd.append('url', url);
+        const { blob, filename } = await downloadBlob(fd);
+        // create temporary link and click to download
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename || 'tiktok_video.mp4';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(blobUrl);
+        showToast('Download started');
+      }catch(err){
+        console.error(err);
+        showToast('Download failed: ' + (err.message || err), true);
+      }finally{
+        downloadBtn.disabled = false;
+        downloadBtn.innerHTML = oldHtml;
+      }
+    });
+
+    const clearInputBtn = document.getElementById('clear-input');
+    const urlInputForClear = document.getElementById('url');
+
+    urlInputForClear.addEventListener('input', () => {
+      if (urlInputForClear.value.length > 0) {
+        clearInputBtn.style.display = 'block';
+      } else {
+        clearInputBtn.style.display = 'none';
+      }
+    });
+
+    clearInputBtn.addEventListener('click', () => {
+      urlInputForClear.value = '';
+      clearInputBtn.style.display = 'none';
+      urlInputForClear.focus();
+    });
+  </script>
+  </body>
+</html>
